@@ -7,7 +7,7 @@ const MAX_BUDGET_WEI = toWei("1000000");
 
 module.exports = function jobRoutes({ repos, chain, auth, notifications }) {
   const router = express.Router();
-  router.use(auth.requireAuth);
+  router.use(["/jobs", "/proposals"], auth.requireAuth); // only this router's paths, so unknown /api paths still get a 404
   const { jobs, users, conversations } = repos;
 
   router.get(

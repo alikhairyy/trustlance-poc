@@ -6,7 +6,7 @@ const { chainError } = require("./chainErrors");
 
 module.exports = function milestoneRoutes({ repos, chain, risk, auth, notifications, milestoneState }) {
   const router = express.Router();
-  router.use(auth.requireAuth);
+  router.use(["/jobs", "/milestones"], auth.requireAuth); // only this router's paths, so unknown /api paths still get a 404
   const { sync, finishIfDone } = milestoneState;
   const user = (id) => repos.users.byId(id);
   const logEvent = repos.milestones.logEvent;

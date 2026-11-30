@@ -82,6 +82,12 @@ describe("Trustlance API", function () {
 
     it("requires a token", async function () {
       expect((await call("GET", "/api/jobs")).status).to.equal(401);
+      expect((await call("GET", "/api/milestones/1")).status).to.equal(401);
+      expect((await call("POST", "/api/proposals/1/accept")).status).to.equal(401);
+      // an unknown API path is "not found" whether or not you are logged in
+      const unknown = await call("GET", "/api/no-such-route");
+      expect(unknown.status).to.equal(404);
+      expect(unknown.body.error).to.equal("No such API route");
     });
   });
 
