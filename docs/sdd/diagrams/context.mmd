@@ -1,0 +1,20 @@
+flowchart LR
+  client(["Client"])
+  freelancer(["Freelancer"])
+  arbiter(["Arbiter"])
+  visitor(["Visitor (not logged in)"])
+  subgraph TL["Trustlance (one Node.js server)"]
+    app["Web app + REST API"]
+  end
+  chain[("Ethereum test chain<br/>MilestoneEscrow contract per job")]
+  ai["AI risk engine<br/>(Python, local process)"]
+  files[("File store<br/>uploads/")]
+  db[("SQLite database")]
+  visitor -- "browse freelancers, packages" --> app
+  client -- "post jobs, buy packages, fund, approve" --> app
+  freelancer -- "propose, submit work, appeal, chat" --> app
+  arbiter -- "review queue, release / refund, pause" --> app
+  app -- "transactions" --> chain
+  app -- "score payout wallet" --> ai
+  app --- db
+  app --- files

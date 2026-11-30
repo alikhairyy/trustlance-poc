@@ -18,6 +18,8 @@ class Statement {
   }
 
   run(...params) {
+    this.owner.statements++;
+    this.owner.writes++;
     const db = this.owner.raw;
     db.run(this.sql, clean(params));
     const changes = db.getRowsModified();
@@ -27,6 +29,7 @@ class Statement {
   }
 
   all(...params) {
+    this.owner.statements++;
     const stmt = this.owner.raw.prepare(this.sql);
     try {
       stmt.bind(clean(params));
@@ -48,6 +51,11 @@ class Db {
     this.raw = raw;
     this.file = file;
     this.inTransaction = false;
+    // How many SQL statements have run (reads and writes). Tests use it to show that a page
+    // runs the same number of queries however many rows it returns (no "N+1" queries).
+    this.statements = 0;
+    // How many write statements have run. A cached read stays valid only while this is unchanged.
+    this.writes = 0;
   }
 
   prepare(sql) {

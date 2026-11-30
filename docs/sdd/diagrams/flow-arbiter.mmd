@@ -1,0 +1,7 @@
+flowchart LR
+  LG["Log in"] --> Q["Review queue<br/>flagged + disputed milestones"]
+  Q --> D["Read: score, reason,<br/>appeal, deliverable, files"]
+  D -->|"Open full history"| J["Job page<br/>history + chat (read only)"]
+  D -->|"Release (confirm)"| REL["Paid to freelancer"]
+  D -->|"Refund (confirm)"| REF["Returned to client"]
+  Q -->|"Your jobs"| PZ["Pause / Unpause<br/>a job's contract"]

@@ -1,0 +1,127 @@
+erDiagram
+  USERS ||--o{ JOBS : "posts (client)"
+  USERS ||--o{ JOBS : "works on (freelancer)"
+  USERS ||--o{ JOBS : "arbitrates"
+  USERS ||--o{ PROPOSALS : sends
+  JOBS ||--o{ PROPOSALS : receives
+  USERS ||--o{ PORTFOLIO_ITEMS : shows
+  USERS ||--o{ PACKAGES : offers
+  PACKAGES |o--o{ JOBS : "bought as"
+  JOBS ||--o{ MILESTONES : "split into"
+  MILESTONES ||--o{ RISK_ASSESSMENTS : "scored by"
+  MILESTONES ||--o{ MILESTONE_EVENTS : history
+  JOBS ||--o{ REVIEWS : "rated in"
+  JOBS ||--o{ MESSAGES : chat
+  JOBS ||--o{ MESSAGE_READS : "read state"
+  JOBS ||--o{ ATTACHMENTS : files
+  MILESTONES |o--o{ ATTACHMENTS : deliverables
+  MESSAGES |o--o| ATTACHMENTS : carries
+  USERS ||--o{ NOTIFICATIONS : receives
+
+  USERS {
+    int id PK
+    text email UK
+    text password_hash
+    text role "client | freelancer | arbiter"
+    text full_name
+    text bio
+    text skills
+    text wallet_address UK
+    text dev_risk_profile "dev only"
+  }
+  JOBS {
+    int id PK
+    int client_id FK
+    int freelancer_id FK
+    int arbiter_id FK
+    int package_id FK
+    text title
+    text budget_eth
+    text status "open | in_progress | completed | cancelled"
+    text escrow_address "one contract per job"
+    int paused "copy of the contract flag, display only"
+  }
+  PORTFOLIO_ITEMS {
+    int id PK
+    int freelancer_id FK
+    text title
+    text result
+    text link
+  }
+  PACKAGES {
+    int id PK
+    int freelancer_id FK
+    text title
+    int cases "1 to 12"
+    text price_eth
+    int delivery_days
+    int active
+  }
+  PROPOSALS {
+    int id PK
+    int job_id FK
+    int freelancer_id FK
+    text price_eth
+    text status "pending | accepted | rejected"
+  }
+  MILESTONES {
+    int id PK
+    int job_id FK
+    int chain_index "index in the contract"
+    text amount_eth
+    text status "pending ... refunded | cancelled"
+    text deliverable_url
+    int risk_flagged
+    text review_deadline
+  }
+  RISK_ASSESSMENTS {
+    int id PK
+    int milestone_id FK
+    real score
+    text band "low | medium | high"
+    text action
+    text reason
+    text audit_hash
+  }
+  MILESTONE_EVENTS {
+    int id PK
+    int milestone_id FK
+    int actor_id FK
+    text event
+    text tx_hash
+  }
+  REVIEWS {
+    int id PK
+    int job_id FK
+    int reviewer_id FK
+    int reviewee_id FK
+    int rating "1 to 5"
+  }
+  MESSAGES {
+    int id PK
+    int job_id FK
+    int sender_id FK
+    text body
+  }
+  MESSAGE_READS {
+    int job_id PK
+    int user_id PK
+    int last_seen_id
+  }
+  ATTACHMENTS {
+    int id PK
+    int job_id FK
+    int milestone_id FK
+    int message_id FK
+    int uploader_id FK
+    text filename
+    int size
+    text stored_name UK
+  }
+  NOTIFICATIONS {
+    int id PK
+    int user_id FK
+    text message
+    text link
+    int is_read
+  }

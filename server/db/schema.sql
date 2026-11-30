@@ -27,6 +27,7 @@ CREATE TABLE IF NOT EXISTS jobs (
   arbiter_id       INTEGER REFERENCES users(id),
   escrow_address   TEXT,                             -- one MilestoneEscrow contract per job
   package_id       INTEGER REFERENCES packages(id),  -- set when the job came from buying a freelancer's package
+  paused           INTEGER NOT NULL DEFAULT 0,       -- copy of the contract's paused flag, for display only (the contract still enforces it)
   created_at       TEXT    NOT NULL DEFAULT (datetime('now'))
 );
 

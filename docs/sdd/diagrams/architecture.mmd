@@ -1,0 +1,37 @@
+flowchart TB
+  subgraph P["Presentation layer: browser (web/)"]
+    spa["Single-page app: index.html, app.js, styles.css<br/>hash routes per role · polling for chat (4 s) and bell (15 s)"]
+  end
+  subgraph A["API layer: Express (server/app.js, server/routes/), 45 routes, no SQL"]
+    mw["middleware/auth.js<br/>JWT check + role check, no database call"]
+    r1["auth.js<br/>accounts, profile, notifications"]
+    r2["market.js<br/>public pages, portfolios, packages, buy"]
+    r3["jobs.js<br/>jobs, proposals, reviews, messages"]
+    r4["milestones.js<br/>fund, submit, approve, request changes, dispute, appeal"]
+    r5["arbiter.js<br/>queue, release, refund, pause"]
+    r6["attachments.js<br/>upload, download"]
+  end
+  subgraph S["Service layer: server/services/"]
+    s1["chain.js<br/>contract calls via ethers.js"]
+    s2["risk.js<br/>long-lived Python worker"]
+    s3["milestoneState.js · notifications.js · passwords.js"]
+  end
+  subgraph R["Data-access layer: server/repositories/ (all SQL lives here)"]
+    q1["users · jobs · milestones"]
+    q2["market (directory cached until the next write)<br/>conversations (reviews, chat, files, notifications)"]
+  end
+  subgraph D["Data and integration layer"]
+    db[("SQLite via sql.js, in-process<br/>13 tables")]
+    up[("uploads/<br/>attached files")]
+    sc[["MilestoneEscrow.sol<br/>one contract per job, Hardhat chain"]]
+    py[["risk-engine/: predict_cli.py --serve<br/>engine.py · wallet_model.py · audit_log.py"]]
+  end
+  spa -- "HTTP JSON on localhost:3000 (Bearer token)" --> mw
+  mw --> r1 & r2 & r3 & r4 & r5 & r6
+  A -- "business calls" --> S
+  A -- "reads / writes through" --> R
+  s3 --> R
+  R -- "grouped queries" --> db
+  r6 --> up
+  s1 --> sc
+  s2 -- "JSON lines over stdin/stdout" --> py

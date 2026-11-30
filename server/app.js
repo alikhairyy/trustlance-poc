@@ -1,9 +1,14 @@
 // Builds the Express app. Dependencies (database, chain, risk engine) are passed in,
 // so tests can use an in-memory database and a stand-in risk engine.
+//
+// Layers: routes (HTTP, input checks, role checks) → services (chain, risk, notifications,
+// milestone state) → repositories (all SQL) → SQLite. Routes never write SQL themselves.
 const path = require("path");
 const express = require("express");
 const { makeAuth } = require("./middleware/auth");
+const { makeRepositories } = require("./repositories");
 const { makeNotifications } = require("./services/notifications");
+const { makeMilestoneState } = require("./services/milestoneState");
 
 // uploadDir: where attached files are kept (tests pass a temporary folder).
 function createApp({ db, chain, risk, jwtSecret, uploadDir = process.env.UPLOAD_DIR || path.join(__dirname, "..", "uploads") }) {
@@ -11,19 +16,19 @@ function createApp({ db, chain, risk, jwtSecret, uploadDir = process.env.UPLOAD_
   app.use(express.json({ limit: "100kb" }));
 
   const auth = makeAuth(jwtSecret);
-  const notifications = makeNotifications(db);
-  const deps = { db, chain, risk, auth, notifications };
-
-  const milestones = require("./routes/milestones")(deps);
+  const repos = makeRepositories(db);
+  const notifications = makeNotifications(repos);
+  const milestoneState = makeMilestoneState({ chain, repos });
+  const deps = { repos, chain, risk, auth, notifications, milestoneState };
 
   app.get("/api/health", (req, res) => res.json({ ok: true }));
   app.use("/api", require("./routes/auth")(deps));
   // Before the jobs router, whose login check covers every path it sees: the public pages need no login.
-  app.use("/api", require("./routes/market")({ ...deps, milestoneHelpers: milestones }));
+  app.use("/api", require("./routes/market")(deps));
   app.use("/api", require("./routes/attachments")({ ...deps, uploadDir }));
   app.use("/api", require("./routes/jobs")(deps));
-  app.use("/api", milestones.router);
-  app.use("/api", require("./routes/arbiter")({ ...deps, milestoneHelpers: milestones }));
+  app.use("/api", require("./routes/milestones")(deps));
+  app.use("/api", require("./routes/arbiter")(deps));
 
   app.use("/api", (req, res) => res.status(404).json({ error: "No such API route" }));
 

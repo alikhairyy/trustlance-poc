@@ -42,10 +42,10 @@ function publicAttachment(a) {
   return rest;
 }
 
-module.exports = function attachmentRoutes({ db, auth, notifications, uploadDir }) {
+module.exports = function attachmentRoutes({ repos, auth, notifications, uploadDir }) {
   fs.mkdirSync(uploadDir, { recursive: true });
   const router = express.Router();
-  const getJob = (id) => db.prepare("SELECT * FROM jobs WHERE id = ?").get(id);
+  const getJob = (id) => repos.jobs.byId(id);
   const isParty = (job, userId) => job && (userId === job.client_id || userId === job.freelancer_id);
   const canRead = (job, userId) => isParty(job, userId) || (job && userId === job.arbiter_id);
 
@@ -67,7 +67,7 @@ module.exports = function attachmentRoutes({ db, auth, notifications, uploadDir 
 
       let milestoneId = null;
       if (req.query.milestone_id) {
-        const m = db.prepare("SELECT * FROM milestones WHERE id = ? AND job_id = ?").get(req.query.milestone_id, job.id);
+        const m = repos.milestones.byIdInJob(req.query.milestone_id, job.id);
         if (!m) return res.status(404).json({ error: "Milestone not found on this job" });
         if (["released", "refunded", "cancelled"].includes(m.status)) {
           return res.status(409).json({ error: "This milestone is settled; no more files can be added" });
@@ -77,17 +77,14 @@ module.exports = function attachmentRoutes({ db, auth, notifications, uploadDir 
 
       const stored = crypto.randomBytes(16).toString("hex");
       await fs.promises.writeFile(path.join(uploadDir, stored), body);
-      const info = db
-        .prepare(
-          `INSERT INTO attachments (job_id, milestone_id, uploader_id, filename, mime, size, stored_name)
-           VALUES (?, ?, ?, ?, ?, ?, ?)`
-        )
-        .run(job.id, milestoneId, req.user.id, name, TYPES[ext], body.length, stored);
+      const saved = repos.conversations.addAttachment({
+        jobId: job.id, milestoneId, uploaderId: req.user.id, filename: name, mime: TYPES[ext], size: body.length, storedName: stored,
+      });
       if (milestoneId) {
         const other = req.user.id === job.client_id ? job.freelancer_id : job.client_id;
         notifications.notify(other, `New file on "${job.title}": ${name}`, `#/job/${job.id}`);
       }
-      res.status(201).json(publicAttachment(db.prepare("SELECT * FROM attachments WHERE id = ?").get(info.lastInsertRowid)));
+      res.status(201).json(publicAttachment(saved));
     })
   );
 
@@ -95,7 +92,7 @@ module.exports = function attachmentRoutes({ db, auth, notifications, uploadDir 
     "/attachments/:id",
     auth.requireAuth,
     wrap(async (req, res) => {
-      const a = db.prepare("SELECT * FROM attachments WHERE id = ?").get(req.params.id);
+      const a = repos.conversations.attachmentById(req.params.id);
       const job = a && getJob(a.job_id);
       if (!a || !canRead(job, req.user.id)) return res.status(404).json({ error: "File not found" });
       const file = path.join(uploadDir, a.stored_name);

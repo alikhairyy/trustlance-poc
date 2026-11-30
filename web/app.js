@@ -686,7 +686,8 @@ async function renderJob(view, id) {
   const role = state.user.role;
   const isClient = role === "client" && job.client_id === state.user.id;
   const proposals = isClient && job.status === "open" ? await api("GET", `/jobs/${id}/proposals`) : [];
-  const details = await Promise.all(job.milestones.map((m) => api("GET", `/milestones/${m.id}`)));
+  // GET /jobs/:id already includes each milestone's risk scores, history and files (one request, not one per milestone).
+  const details = job.milestones;
   const me = state.user.id;
   const isParty = me === job.client_id || me === job.freelancer_id;
   const hasChat = Boolean(job.freelancer_id) && (isParty || me === job.arbiter_id);

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="620" viewBox="0 0 800 620" font-family="Segoe UI, Arial, sans-serif" font-size="13">
+  <style>.b{fill:#fff;stroke:#555;stroke-width:1.5}.g{fill:#e6e6e6;stroke:#555;stroke-width:1.5}.d{fill:#bdbdbd;stroke:#555;stroke-width:1.5}.t{fill:#222}.m{fill:#666;font-size:11px}.h{font-size:20px;font-weight:700;fill:#222}.s{font-size:15px;font-weight:700;fill:#222}.btn{fill:#888;stroke:#555}.bt{fill:#fff;font-size:12px;font-weight:700}</style>
+  <rect x="0" y="0" width="800" height="620" fill="#fafafa"/>
+  <text x="16" y="22" class="m">Wireframe 1 · Landing page (visitor) · route #/</text>
+  <rect x="16" y="32" width="768" height="40" class="d"/>
+  <text x="30" y="57" class="s">Trustlance</text><text x="150" y="57" class="t">Home   Freelancers   Log in</text>
+  <rect x="680" y="40" width="90" height="24" class="btn"/><text x="694" y="56" class="bt">Get started</text>
+  <rect x="16" y="84" width="768" height="190" class="g"/>
+  <text x="36" y="112" class="m">EYEBROW: Escrow · explainable AI · a human in the loop</text>
+  <text x="36" y="142" class="h">Headline: hire freelancers with your money</text>
+  <text x="36" y="166" class="h">protected at every milestone</text>
+  <text x="36" y="192" class="t">Sub-headline (2 lines): browse portfolios, buy a package or post a job…</text>
+  <rect x="36" y="210" width="150" height="32" class="btn"/><text x="52" y="231" class="bt">Browse freelancers</text>
+  <rect x="196" y="210" width="150" height="32" class="b"/><text x="208" y="231" class="t">Join as a freelancer</text>
+  <text x="36" y="262" class="m">✓ held in escrow   ✓ every AI decision explained   ✓ holds end after 7 days</text>
+  <rect x="520" y="104" width="240" height="150" class="b"/>
+  <text x="532" y="124" class="m">Preview card: a package's 3 cases</text>
+  <rect x="532" y="134" width="216" height="30" class="g"/><text x="540" y="154" class="t">Case 1 · Released</text>
+  <rect x="532" y="170" width="216" height="30" class="g"/><text x="540" y="190" class="t">Case 2 · Submitted · risk low</text>
+  <rect x="532" y="206" width="216" height="30" class="g"/><text x="540" y="226" class="t">Case 3 · waiting for funding</text>
+  <rect x="16" y="286" width="248" height="60" class="d"/><text x="28" y="312" class="s">0.92</text><text x="28" y="332" class="m">model ROC-AUC on 8,731 wallets</text>
+  <rect x="276" y="286" width="248" height="60" class="d"/><text x="288" y="312" class="s">7 days</text><text x="288" y="332" class="m">longest the AI can hold a payment</text>
+  <rect x="536" y="286" width="248" height="60" class="d"/><text x="548" y="312" class="s">100%</text><text x="548" y="332" class="m">of holds come with a written reason</text>
+  <text x="16" y="374" class="s">Popular packages</text><text x="660" y="374" class="m">See all freelancers →</text>
+  <g><rect x="16" y="384" width="248" height="120" class="b"/><text x="28" y="404" class="m">(avatar) freelancer name</text><text x="28" y="426" class="t">Package title</text><text x="28" y="446" class="m">• N cases, paid on delivery</text><text x="28" y="462" class="m">• delivered within N days</text><text x="28" y="490" class="s">0.9 ETH</text><rect x="196" y="474" width="56" height="22" class="btn"/><text x="208" y="490" class="bt">View</text></g>
+  <g><rect x="276" y="384" width="248" height="120" class="b"/><text x="288" y="404" class="m">(avatar) freelancer name</text><text x="288" y="426" class="t">Package title</text><text x="288" y="446" class="m">• N cases, paid on delivery</text><text x="288" y="462" class="m">• delivered within N days</text><text x="288" y="490" class="s">1.6 ETH</text><rect x="456" y="474" width="56" height="22" class="btn"/><text x="468" y="490" class="bt">View</text></g>
+  <g><rect x="536" y="384" width="248" height="120" class="b"/><text x="548" y="404" class="m">(avatar) freelancer name</text><text x="548" y="426" class="t">Package title</text><text x="548" y="446" class="m">• N cases, paid on delivery</text><text x="548" y="462" class="m">• delivered within N days</text><text x="548" y="490" class="s">0.4 ETH</text><rect x="716" y="474" width="56" height="22" class="btn"/><text x="728" y="490" class="bt">View</text></g>
+  <text x="16" y="532" class="s">Freelancers with a portfolio · How it works (3 steps) · Built for everyone · Try the demo</text>
+  <rect x="16" y="544" width="768" height="60" class="d"/><text x="30" y="580" class="t">Call-to-action band: "Try it with the demo accounts"</text><rect x="640" y="560" width="128" height="28" class="b"/><text x="656" y="579" class="t">Open the demo</text>
+</svg>

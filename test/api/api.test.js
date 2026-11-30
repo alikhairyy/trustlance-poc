@@ -20,7 +20,7 @@ const fakeRisk = {
 
 describe("Trustlance API", function () {
   this.timeout(60000);
-  let server, base;
+  let server, base, db;
 
   async function call(method, path, body, token) {
     const res = await fetch(base + path, {
@@ -45,7 +45,7 @@ describe("Trustlance API", function () {
 
   let t;
   before(async function () {
-    const db = await openDatabase(":memory:");
+    db = await openDatabase(":memory:");
     const chain = makeChain(ethers);
     await seedDemo(db, chain);
     const uploadDir = require("fs").mkdtempSync(require("path").join(require("os").tmpdir(), "trustlance-uploads-"));
@@ -334,6 +334,49 @@ describe("Trustlance API", function () {
       expect((await call("POST", `/api/jobs/${job.id}/messages`, { attachment_id: img.body.id }, t.client)).status).to.equal(404);
       const msgs = (await call("GET", `/api/jobs/${job.id}/messages`, null, fl)).body;
       expect(msgs[msgs.length - 1].attachment_name).to.equal("mockup.png");
+    });
+
+    it("pages run the same number of SQL statements however many rows they show (no N+1)", async function () {
+      // Statements one request runs. A write just before it clears any cached result first.
+      const count = async (path, token) => {
+        const before = db.statements;
+        const r = await call("GET", path, null, token);
+        expect(r.status).to.equal(200);
+        return db.statements - before;
+      };
+      const register = (i) => call("POST", "/api/auth/register", {
+        email: `nplus${i}@x.com`, password: "longpassword", full_name: `Freelancer ${i}`, role: "freelancer",
+      });
+      // Freelancer directory: 1 more freelancer, then 3 more.
+      await register(1);
+      const dirSmall = await count("/api/public/freelancers");
+      for (const i of [2, 3, 4]) await register(i);
+      const dirLarge = await count("/api/public/freelancers");
+      expect(dirLarge).to.equal(dirSmall);
+      // With no write in between, the directory comes from the cache: no statements at all.
+      expect(await count("/api/public/freelancers")).to.equal(0);
+
+      // "My jobs": the client's job list, before and after 3 more jobs.
+      const mineSmall = await count("/api/jobs?mine=1", t.client);
+      for (const i of [1, 2, 3]) await call("POST", "/api/jobs", { title: `Extra ${i}`, description: "d", budget_eth: "1" }, t.client);
+      const mineLarge = await count("/api/jobs?mine=1", t.client);
+      expect(mineLarge).to.equal(mineSmall);
+
+      // Job page: a job with 1 milestone and a job with 3 milestones (with risk, history and files).
+      const fl = await login("freelancer@demo.com");
+      const one = (await call("POST", "/api/me/packages", { title: "One case", cases: 1, price_eth: "0.1" }, fl)).body;
+      const three = (await call("POST", "/api/me/packages", { title: "Three cases", cases: 3, price_eth: "0.3" }, fl)).body;
+      const jobOne = (await call("POST", `/api/packages/${one.id}/buy`, null, t.client)).body;
+      const jobThree = (await call("POST", `/api/packages/${three.id}/buy`, null, t.client)).body;
+      const pageOne = await count(`/api/jobs/${jobOne.id}`, t.client);
+      const pageThree = await count(`/api/jobs/${jobThree.id}`, t.client);
+      expect(pageThree).to.equal(pageOne);
+      const page = (await call("GET", `/api/jobs/${jobThree.id}`, null, t.client)).body;
+      expect(page.milestones).to.have.length(3);
+      expect(page.milestones[0].history.map((h) => h.event)).to.include("created");
+      expect(page.milestones[0]).to.have.property("attachments");
+      // Someone not on the job still sees no milestones.
+      expect((await call("GET", `/api/jobs/${jobThree.id}`, null, await login("risky@demo.com"))).body.milestones).to.deep.equal([]);
     });
 
     it("search: freelancers by words, price and rating; jobs by words", async function () {

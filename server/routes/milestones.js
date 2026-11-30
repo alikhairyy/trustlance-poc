@@ -2,43 +2,19 @@
 // FR12 appeal, FR15 milestone history.
 const express = require("express");
 const { wrap, cleanEth, cleanText, toWei, isWebUrl } = require("./util");
+const { chainError } = require("./chainErrors");
 
-module.exports = function milestoneRoutes({ db, chain, risk, auth, notifications }) {
+module.exports = function milestoneRoutes({ repos, chain, risk, auth, notifications, milestoneState }) {
   const router = express.Router();
   router.use(auth.requireAuth);
-
-  const user = (id) => db.prepare("SELECT * FROM users WHERE id = ?").get(id);
-  const logEvent = (milestoneId, actorId, event, detail = "", txHash = null) =>
-    db
-      .prepare("INSERT INTO milestone_events (milestone_id, actor_id, event, detail, tx_hash) VALUES (?, ?, ?, ?, ?)")
-      .run(milestoneId, actorId, event, detail, txHash);
-
-  // Copies the contract's state into the database: the chain is the source of truth for money.
-  async function sync(m, job) {
-    const s = await chain.readMilestone(job.escrow_address, m.chain_index);
-    db.prepare("UPDATE milestones SET status = ?, risk_flagged = ?, appealed = ?, review_deadline = ? WHERE id = ?").run(
-      s.status,
-      s.riskFlagged ? 1 : 0,
-      s.appealed ? 1 : 0,
-      s.reviewDeadline,
-      m.id
-    );
-    return db.prepare("SELECT * FROM milestones WHERE id = ?").get(m.id);
-  }
-
-  // Files attached to a milestone, oldest first, with who uploaded them (never the name on disk).
-  const milestoneFiles = (milestoneId) =>
-    db
-      .prepare(
-        `SELECT a.id, a.filename, a.mime, a.size, a.created_at, a.uploader_id, u.full_name AS uploader_name
-         FROM attachments a JOIN users u ON u.id = a.uploader_id WHERE a.milestone_id = ? ORDER BY a.id`
-      )
-      .all(milestoneId);
+  const { sync, finishIfDone } = milestoneState;
+  const user = (id) => repos.users.byId(id);
+  const logEvent = repos.milestones.logEvent;
 
   // Loads milestone + job and checks the caller has the right role on this job.
   function load(req, res, role) {
-    const m = db.prepare("SELECT * FROM milestones WHERE id = ?").get(req.params.id);
-    const job = m && db.prepare("SELECT * FROM jobs WHERE id = ?").get(m.job_id);
+    const m = repos.milestones.byId(req.params.id);
+    const job = m && repos.jobs.byId(m.job_id);
     if (!job) {
       res.status(404).json({ error: "Milestone not found" });
       return null;
@@ -55,27 +31,11 @@ module.exports = function milestoneRoutes({ db, chain, risk, auth, notifications
     return { m, job };
   }
 
-  // Maps contract errors to HTTP answers the UI can show.
-  function chainError(res, err) {
-    const map = {
-      ReleaseHeldForReview: [409, "Payment is held for arbiter review (risk flag, up to 7 days)"],
-      WrongStatus: [409, "The milestone is not in the right state for this action"],
-      AlreadyAppealed: [409, "This flag was already appealed"],
-      NotFlagged: [409, "Only a flagged milestone can be appealed"],
-      ContractPaused: [423, "This job's contract is paused by the arbiter"],
-      TextTooLong: [400, "Text is too long (max 512 bytes)"],
-      NotPaused: [409, "This job's contract is not paused"],
-      NotUnderReview: [409, "The arbiter can only decide flagged or disputed milestones"],
-    };
-    const [status, message] = map[err.contractError] || [502, `Blockchain error: ${err.message}`];
-    return res.status(status).json({ error: message, contract_error: err.contractError || null });
-  }
-
   router.post(
     "/jobs/:id/milestones",
     auth.requireRole("client"),
     wrap(async (req, res) => {
-      const job = db.prepare("SELECT * FROM jobs WHERE id = ?").get(req.params.id);
+      const job = repos.jobs.byId(req.params.id);
       if (!job || job.client_id !== req.user.id) return res.status(404).json({ error: "Job not found" });
       if (job.status !== "in_progress") return res.status(409).json({ error: "Accept a proposal before adding milestones" });
       const title = cleanText(req.body && req.body.title, 120);
@@ -84,20 +44,14 @@ module.exports = function milestoneRoutes({ db, chain, risk, auth, notifications
         return res.status(400).json({ error: "A title (max 120 characters) and a positive amount_eth are required" });
       }
       // Milestones cannot add up to more than the job's budget (refunded and cancelled ones do not count).
-      const used = db
-        .prepare("SELECT amount_eth FROM milestones WHERE job_id = ? AND status NOT IN ('refunded', 'cancelled')")
-        .all(job.id)
-        .reduce((sum, row) => sum + toWei(row.amount_eth), 0n);
-      if (used + toWei(amount) > toWei(job.budget_eth)) {
+      if (repos.milestones.plannedWei(job.id) + toWei(amount) > toWei(job.budget_eth)) {
         return res.status(400).json({ error: `Milestones would exceed the job budget of ${job.budget_eth} ETH` });
       }
       try {
         const { chainIndex, txHash } = await chain.addMilestone(job.escrow_address, user(req.user.id), amount);
-        const info = db
-          .prepare("INSERT INTO milestones (job_id, chain_index, title, amount_eth) VALUES (?, ?, ?, ?)")
-          .run(job.id, chainIndex, title, amount);
-        logEvent(info.lastInsertRowid, req.user.id, "created", `${amount} ETH`, txHash);
-        res.status(201).json(db.prepare("SELECT * FROM milestones WHERE id = ?").get(info.lastInsertRowid));
+        const id = repos.milestones.create({ jobId: job.id, chainIndex, title, amount });
+        logEvent(id, req.user.id, "created", `${amount} ETH`, txHash);
+        res.status(201).json(repos.milestones.byId(id));
       } catch (err) {
         chainError(res, err);
       }
@@ -105,22 +59,17 @@ module.exports = function milestoneRoutes({ db, chain, risk, auth, notifications
   );
 
   router.get("/milestones/:id", (req, res) => {
-    const m = db.prepare("SELECT * FROM milestones WHERE id = ?").get(req.params.id);
-    const job = m && db.prepare("SELECT * FROM jobs WHERE id = ?").get(m.job_id);
+    const m = repos.milestones.byId(req.params.id);
+    const job = m && repos.jobs.byId(m.job_id);
     if (!job || ![job.client_id, job.freelancer_id, job.arbiter_id].includes(req.user.id)) {
       return res.status(404).json({ error: "Milestone not found" });
     }
     res.json({
       ...m,
       job: { id: job.id, title: job.title, escrow_address: job.escrow_address },
-      risk: db.prepare("SELECT * FROM risk_assessments WHERE milestone_id = ? ORDER BY id").all(m.id),
-      history: db
-        .prepare(
-          `SELECT e.event, e.detail, e.tx_hash, e.created_at, COALESCE(u.full_name, 'Risk engine') AS actor
-           FROM milestone_events e LEFT JOIN users u ON u.id = e.actor_id WHERE e.milestone_id = ? ORDER BY e.id`
-        )
-        .all(m.id),
-      attachments: milestoneFiles(m.id),
+      risk: repos.milestones.assessments(m.id),
+      history: repos.milestones.history(m.id),
+      attachments: repos.conversations.milestoneFiles(m.id),
     });
   });
 
@@ -148,7 +97,7 @@ module.exports = function milestoneRoutes({ db, chain, risk, auth, notifications
       const { note } = req.body || {};
       // The deliverable is a link, attached files, or both.
       const deliverable_url = String((req.body && req.body.deliverable_url) || "").trim();
-      const myFiles = milestoneFiles(ctx.m.id).filter((a) => a.uploader_id === req.user.id).length;
+      const myFiles = repos.conversations.milestoneFiles(ctx.m.id).filter((a) => a.uploader_id === req.user.id).length;
       if (deliverable_url && (!isWebUrl(deliverable_url) || deliverable_url.length > 2000)) {
         return res.status(400).json({ error: "The deliverable link must start with http:// or https://" });
       }
@@ -185,11 +134,7 @@ module.exports = function milestoneRoutes({ db, chain, risk, auth, notifications
       } catch (err) {
         return chainError(res, err);
       }
-      db.prepare("UPDATE milestones SET deliverable_url = ?, submission_note = ? WHERE id = ?").run(
-        deliverable_url,
-        note || "",
-        ctx.m.id
-      );
+      repos.milestones.setDeliverable(ctx.m.id, deliverable_url, note || "");
       logEvent(
         ctx.m.id, req.user.id, "submitted",
         [deliverable_url, myFiles ? `${myFiles} attached ${myFiles === 1 ? "file" : "files"}` : ""].filter(Boolean).join(" · "),
@@ -197,10 +142,7 @@ module.exports = function milestoneRoutes({ db, chain, risk, auth, notifications
       );
 
       // FR10: hold the payment on-chain if the risk is high.
-      db.prepare(
-        `INSERT INTO risk_assessments (milestone_id, score, band, action, reason, model_version, audit_hash)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`
-      ).run(ctx.m.id, assessment.score, assessment.band, assessment.action, assessment.reason, assessment.modelVersion, assessment.auditHash);
+      repos.milestones.saveAssessment(ctx.m.id, assessment);
       logEvent(ctx.m.id, null, "risk_scored", `${assessment.score} (${assessment.band}): ${assessment.action}`);
 
       if (assessment.action === "hold_for_review") {
@@ -214,33 +156,17 @@ module.exports = function milestoneRoutes({ db, chain, risk, auth, notifications
     })
   );
 
-  // Open = not yet settled. Cancelled milestones are ignored.
-  const openMilestones = (jobId) =>
-    db.prepare("SELECT COUNT(*) AS n FROM milestones WHERE job_id = ? AND status NOT IN ('released', 'refunded', 'cancelled')").get(jobId).n;
-
-  // A job completes by itself only when nothing is open AND the whole budget has been paid out.
-  // Otherwise (for example after milestone 1 of 2) it stays in progress, so the client can add the
-  // next milestone, or close the job early with POST /jobs/:id/complete.
-  async function finishIfDone(job) {
-    if (openMilestones(job.id) > 0) return;
-    const paid = db
-      .prepare("SELECT amount_eth FROM milestones WHERE job_id = ? AND status = 'released'")
-      .all(job.id)
-      .reduce((sum, row) => sum + toWei(row.amount_eth), 0n);
-    if (paid >= toWei(job.budget_eth)) db.prepare("UPDATE jobs SET status = 'completed' WHERE id = ?").run(job.id);
-  }
-
   // The client closes the job when the work is finished, even if not all of the budget was used.
   router.post("/jobs/:id/complete", auth.requireRole("client"), (req, res) => {
-    const job = db.prepare("SELECT * FROM jobs WHERE id = ?").get(req.params.id);
+    const job = repos.jobs.byId(req.params.id);
     if (!job || job.client_id !== req.user.id) return res.status(404).json({ error: "Job not found" });
     if (job.status !== "in_progress") return res.status(409).json({ error: "Only a job in progress can be closed" });
-    if (openMilestones(job.id) > 0) {
+    if (repos.milestones.openCount(job.id) > 0) {
       return res.status(409).json({ error: "Settle or cancel every open milestone before closing the job" });
     }
-    db.prepare("UPDATE jobs SET status = 'completed' WHERE id = ?").run(job.id);
+    repos.jobs.markCompleted(job.id);
     notifications.notify(job.freelancer_id, `The client closed the job "${job.title}"`, `#/job/${job.id}`);
-    res.json(db.prepare("SELECT * FROM jobs WHERE id = ?").get(job.id));
+    res.json(repos.jobs.byId(job.id));
   });
 
   // The client can cancel a milestone that was never funded, so it does not block the job from finishing.
@@ -252,10 +178,10 @@ module.exports = function milestoneRoutes({ db, chain, risk, auth, notifications
       if (!ctx) return;
       const s = await chain.readMilestone(ctx.job.escrow_address, ctx.m.chain_index);
       if (s.status !== "pending") return res.status(409).json({ error: "Only a milestone that was never funded can be cancelled" });
-      db.prepare("UPDATE milestones SET status = 'cancelled' WHERE id = ?").run(ctx.m.id);
+      repos.milestones.markCancelled(ctx.m.id);
       logEvent(ctx.m.id, req.user.id, "cancelled", "Cancelled before funding");
       await finishIfDone(ctx.job);
-      res.json(db.prepare("SELECT * FROM milestones WHERE id = ?").get(ctx.m.id));
+      res.json(repos.milestones.byId(ctx.m.id));
     })
   );
 
@@ -331,5 +257,5 @@ module.exports = function milestoneRoutes({ db, chain, risk, auth, notifications
     })
   );
 
-  return { router, sync, logEvent, chainError, finishIfDone };
+  return router;
 };

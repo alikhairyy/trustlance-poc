@@ -1,0 +1,11 @@
+flowchart LR
+  L["Landing page"] --> LG["Log in"] --> H["My jobs<br/>+ recommended freelancers"]
+  H -->|"Hire a freelancer"| D["Freelancers<br/>search, filters, sort"] --> P["Freelancer profile<br/>portfolio, packages, reviews"]
+  P -->|"Buy package (confirm)"| J["Job page<br/>one milestone per case"]
+  H -->|"Post a job"| O["Job page: proposals"] -->|"Accept"| J
+  J -->|"Fund"| J2["Milestone funded<br/>(money locked)"]
+  J2 -->|"freelancer submits"| J3{"Risk score"}
+  J3 -->|"low / medium"| A["Approve and release<br/>or Request changes<br/>or Dispute"]
+  J3 -->|"high"| HLD["Held for arbiter<br/>(≤ 7 days)"]
+  A -->|"all paid or Close job"| R["Job completed:<br/>leave a review"]
+  J -.->|"any time"| C["Chat + files"]

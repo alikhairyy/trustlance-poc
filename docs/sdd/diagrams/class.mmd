@@ -1,0 +1,100 @@
+classDiagram
+  direction LR
+  class AuthMiddleware {
+    <<middleware>>
+    +sign(user) JWT
+    +requireAuth() checks the token only, no database
+    +requireRole(roles)
+  }
+  class Routers {
+    <<6 Express routers>>
+    AuthRoutes · MarketRoutes · JobRoutes
+    MilestoneRoutes · ArbiterRoutes · AttachmentRoutes
+    +validate input, check role and ownership
+    +no SQL: call services and repositories
+  }
+  class MilestoneState {
+    <<service>>
+    +sync(milestone, job) reads the contract
+    +finishIfDone(job)
+  }
+  class ChainService {
+    <<service>>
+    +deployEscrow() addMilestone() fund() submit()
+    +flag() approve() requestChanges() dispute() appeal()
+    +arbiterRelease() arbiterRefund() pause() unpause()
+    +readMilestone() isPaused()
+  }
+  class RiskService {
+    <<service>>
+    +assessPayout(freelancer)
+    +warmUp()
+  }
+  class NotificationService {
+    <<service>>
+    +notify(userId, message, link)
+  }
+  class UsersRepository {
+    <<repository>>
+    +byId() byEmail() create() updateProfile()
+    +arbiterWithFewestJobs()
+  }
+  class JobsRepository {
+    <<repository>>
+    +byId() mine() openWithClientName() create()
+    +createProposal() acceptProposal() setPaused()
+  }
+  class MilestonesRepository {
+    <<repository>>
+    +forJob() create() mirrorChainState()
+    +logEvent() historyForJob() assessmentsForJob()
+    +plannedWei() paidWei() openCount() reviewQueue()
+  }
+  class MarketRepository {
+    <<repository>>
+    +portfolioFor() addPackage() featuredPackages()
+    +directoryRows() 5 grouped queries, cached until a write
+  }
+  class ConversationsRepository {
+    <<repository>>
+    +reviews, messages, read markers
+    +unreadByJob() one grouped query
+    +attachments, notifications
+  }
+  class Database {
+    <<SQLite via sql.js>>
+    +prepare(sql) transaction(fn)
+    +statements, writes counters
+  }
+  class MilestoneEscrow {
+    <<smart contract, one per job>>
+    +fundMilestone() submitWork() flagRisk()
+    +approveMilestone() requestChanges() disputeMilestone()
+    +arbiterRelease() arbiterRefund() pause()
+  }
+  class RiskEngine {
+    <<Python worker>>
+    +assess(model, features)
+    +WalletModel · AuditLog
+  }
+  AuthMiddleware ..> Routers : guards
+  Routers ..> MilestoneState
+  Routers ..> ChainService
+  Routers ..> RiskService
+  Routers ..> NotificationService
+  Routers ..> UsersRepository
+  Routers ..> JobsRepository
+  Routers ..> MilestonesRepository
+  Routers ..> MarketRepository
+  Routers ..> ConversationsRepository
+  MilestoneState ..> ChainService
+  MilestoneState ..> MilestonesRepository
+  MilestoneState ..> JobsRepository
+  NotificationService ..> ConversationsRepository
+  UsersRepository --> Database
+  JobsRepository --> Database
+  MilestonesRepository --> Database
+  MarketRepository --> Database
+  ConversationsRepository --> Database
+  ChainService --> MilestoneEscrow : ethers.js
+  RiskService --> RiskEngine : JSON lines

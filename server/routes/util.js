@@ -47,14 +47,4 @@ function fromWei(wei) {
   return frac ? `${whole}.${frac}` : `${whole}`;
 }
 
-// The platform assigns an arbiter to each new job: the one with the fewest jobs in progress.
-function pickArbiter(db) {
-  return db
-    .prepare(
-      `SELECT u.* FROM users u LEFT JOIN jobs j ON j.arbiter_id = u.id AND j.status = 'in_progress'
-       WHERE u.role = 'arbiter' GROUP BY u.id ORDER BY COUNT(j.id), u.id LIMIT 1`
-    )
-    .get();
-}
-
-module.exports = { wrap, publicUser, cleanEth, toWei, fromWei, cleanText, isWebUrl, pickArbiter };
+module.exports = { wrap, publicUser, cleanEth, toWei, fromWei, cleanText, isWebUrl };

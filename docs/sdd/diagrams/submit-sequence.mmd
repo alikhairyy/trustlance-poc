@@ -1,0 +1,28 @@
+sequenceDiagram
+  autonumber
+  actor F as Freelancer (browser)
+  participant API as milestones.js
+  participant RS as RiskService
+  participant PY as Python worker
+  participant SC as MilestoneEscrow
+  participant DB as SQLite
+  actor C as Client
+  F->>API: POST /milestones/:id/submit (link and/or files)
+  API->>SC: readMilestone(): must be Funded
+  API->>RS: assessPayout(freelancer)
+  RS->>PY: {"case_id", "wallet_sample"}
+  PY-->>RS: score, band, action, reason, audit_hash
+  Note over API,SC: Scored BEFORE submitting, so the work is never<br/>Submitted on-chain without its flag
+  API->>SC: submitWork(index)
+  alt action = hold_for_review (score ≥ 0.65)
+    API->>SC: flagRisk(index, reason)
+    API->>DB: notify arbiter and freelancer
+  end
+  API->>DB: risk_assessments, milestone_events, notify client
+  API-->>F: milestone + risk
+  C->>SC: approveMilestone() (via API)
+  alt flagged and inside the 7-day window
+    SC-->>C: revert ReleaseHeldForReview
+  else
+    SC-->>C: funds released to the freelancer
+  end

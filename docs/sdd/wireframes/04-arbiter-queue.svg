@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500" font-family="Segoe UI, Arial, sans-serif" font-size="13">
+  <style>.b{fill:#fff;stroke:#555;stroke-width:1.5}.g{fill:#e6e6e6;stroke:#555;stroke-width:1.5}.d{fill:#bdbdbd;stroke:#555;stroke-width:1.5}.t{fill:#222}.m{fill:#666;font-size:11px}.h{font-size:20px;font-weight:700;fill:#222}.s{font-size:15px;font-weight:700;fill:#222}.btn{fill:#888;stroke:#555}.bt{fill:#fff;font-size:12px;font-weight:700}</style>
+  <rect x="0" y="0" width="800" height="500" fill="#fafafa"/>
+  <text x="16" y="22" class="m">Wireframe 4 · Arbiter review queue · route #/ (arbiter)</text>
+  <rect x="16" y="32" width="768" height="40" class="d"/><text x="30" y="57" class="s">Trustlance</text><text x="150" y="57" class="t">Review queue   Profile</text><text x="640" y="57" class="t">🔔 1   Name (arbiter)</text>
+  <text x="16" y="100" class="h">Review queue</text><text x="16" y="120" class="m">Flagged and disputed milestones on your jobs. The contract only lets you release or refund.</text>
+  <rect x="16" y="132" width="768" height="210" class="b"/>
+  <text x="30" y="156" class="s">Job title · Case 1 of 3</text><text x="560" y="156" class="t">0.6 ETH</text><rect x="612" y="142" width="74" height="20" class="g"/><text x="618" y="156" class="m">submitted</text><rect x="692" y="142" width="80" height="20" class="g"/><text x="700" y="156" class="m">flagged</text>
+  <text x="30" y="178" class="m">Client name · Freelancer name · Review window ends (date)</text>
+  <rect x="30" y="188" width="740" height="40" class="g"/><rect x="30" y="188" width="5" height="40" class="d"/><text x="44" y="212" class="t">risk 0.90 — reason from the AI (top 3 factors)</text>
+  <text x="30" y="250" class="t" font-weight="700">Freelancer's appeal:</text><text x="168" y="250" class="t">"This is my new wallet…"</text>
+  <text x="30" y="272" class="m">Deliverable: link · 📎 files</text>
+  <rect x="30" y="290" width="150" height="30" class="btn"/><text x="40" y="310" class="bt">Release to freelancer</text>
+  <rect x="188" y="290" width="110" height="30" class="d"/><text x="200" y="310" class="t" font-weight="700">Refund client</text>
+  <text x="310" y="310" class="m">Full history →   (both buttons ask to confirm: cannot be undone)</text>
+  <text x="16" y="372" class="s">Your jobs</text>
+  <rect x="16" y="382" width="768" height="104" class="b"/>
+  <text x="30" y="404" class="m">JOB</text><text x="400" y="404" class="m">STATUS</text><text x="560" y="404" class="m">EMERGENCY</text>
+  <line x1="30" y1="412" x2="770" y2="412" stroke="#bbb"/>
+  <text x="30" y="434" class="t">Job A</text><text x="400" y="434" class="t">in progress</text><rect x="560" y="420" width="64" height="22" class="b"/><text x="572" y="436" class="t">Pause</text>
+  <text x="30" y="460" class="t">Job B</text><text x="400" y="460" class="t">in progress</text><text x="560" y="460" class="m">paused</text><rect x="610" y="446" width="76" height="22" class="b"/><text x="620" y="462" class="t">Unpause</text>
+  <text x="30" y="480" class="t">Job C</text><text x="400" y="480" class="t">completed</text><text x="560" y="480" class="m">Not needed</text>
+</svg>

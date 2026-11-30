@@ -1,0 +1,20 @@
+stateDiagram-v2
+  direction LR
+  [*] --> Pending: addMilestone (client)
+  Pending --> Funded: fundMilestone (client, exact amount)
+  Pending --> Cancelled: cancel (client, DB only, no money moved)
+  Funded --> Submitted: submitWork (freelancer)
+  Submitted --> Funded: requestChanges (client, not if flagged)
+  Submitted --> Released: approveMilestone (client, held up to 7 days if flagged)
+  Submitted --> Disputed: disputeMilestone (client)
+  Submitted --> Released: arbiterRelease (only if flagged, or paused)
+  Submitted --> Refunded: arbiterRefund (only if flagged, or paused)
+  Disputed --> Released: arbiterRelease
+  Disputed --> Refunded: arbiterRefund
+  Released --> [*]
+  Refunded --> [*]
+  Cancelled --> [*]
+  note right of Submitted
+    flagRisk (risk oracle) can mark it flagged.
+    The flag starts the 7-day review window once.
+  end note

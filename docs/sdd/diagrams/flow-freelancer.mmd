@@ -1,0 +1,13 @@
+flowchart LR
+  LG["Log in"] --> F["Find work<br/>search, minimum budget"]
+  F -->|"Send proposal"| W["Wait (notification<br/>when accepted)"]
+  LG --> PP["Portfolio and packages<br/>add work, add / hide packages"] --> PUB["Public profile"]
+  W -->|"bell: accepted / package bought"| J["Job page"]
+  J -->|"milestone funded"| S["Attach files and/or link<br/>Submit work"]
+  S --> R{"Risk score"}
+  R -->|"low"| PAY["Client approves:<br/>paid"]
+  R -->|"high"| AP["Held: Appeal flag<br/>with a note"]
+  PAY -->|"changes requested"| S
+  AP --> ARB["Arbiter decides"]
+  PAY & ARB --> RV["Job completed:<br/>review the client"]
+  J -.->|"any time"| C["Chat + files"]
